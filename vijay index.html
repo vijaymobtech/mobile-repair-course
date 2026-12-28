@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MOBILE REPAIR SOLUTION — Fault & Bench Log</title>
+  <style>
+    :root {
+      --bg: #0f172a; --card: #1e293b; --ink: #f8fafc; --muted: #94a3b8;
+      --accent: #38bdf8; --ok: #22c55e; --warn: #f59e0b; --border: #334155;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--ink); padding: 14px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; align-items: center; margin-bottom: 14px; }
+    h1 { margin: 0; font-size: 1.25rem; letter-spacing: 0.4px; }
+    .tag { font-size: 0.78rem; color: var(--accent); background: #0c4a6e; padding: 4px 10px; border-radius: 999px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    label { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea {
+      width: 100%; background: #0f172a; color: var(--ink); border: 1px solid var(--border);
+      border-radius: 8px; padding: 9px 10px; font-size: 0.92rem;
+    }
+    textarea { min-height: 68px; resize: vertical; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+    .chip {
+      background: #0f172a; border: 1px solid var(--border); color: var(--ink);
+      padding: 6px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #0f172a; border-color: var(--accent); font-weight: 700; }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+    button {
+      border: 0; border-radius: 8px; padding: 10px 14px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+    }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-ok { background: var(--ok); color: #052e16; }
+    .btn-warn { background: var(--warn); color: #451a03; }
+    .btn-ghost { background: #334155; color: var(--ink); }
+    .timer-box { font-variant-numeric: tabular-nums; font-size: 1.05rem; font-weight: 700; padding: 8px 12px; background: #0f172a; border-radius: 8px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; }
+    .table-wrap { overflow-x: auto; }
+    .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; background: #0f172a; border: 1px solid var(--border); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>MOBILE REPAIR SOLUTION — Fault Diary</h1>
+        <div style="color:var(--muted);font-size:0.82rem;">Offline Bench Log • Charger, DC PSU, Exact Fault & Work Time</div>
+      </div>
+      <span class="tag" id="countBadge">0 Repairs</span>
+    </header>
+
+    <form class="card" id="repairForm">
+      <div class="grid">
+        <div>
+          <label>Date & Time In</label>
+          <input type="datetime-local" id="dateIn" required />
+        </div>
+        <div>
+          <label>Brand & Model (e.g. Samsung A326, Redmi Note 10 Pro)</label>
+          <input type="text" id="model" placeholder="Model name" required />
+        </div>
+        <div>
+          <label>IMEI / Ticket / Customer Ref (Optional)</label>
+          <input type="text" id="refCode" placeholder="Optional ref" />
+        </div>
+        <div>
+          <label>Status</label>
+          <select id="status">
+            <option value="Repaired">Repaired</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Returned / Unfixed">Returned / Unfixed</option>
+          </select>
+        </div>
+      </div>
+
+      <label style="margin-top:10px;">1-Tap Quick Fault Tags</label>
+      <div class="chips" id="faultChips"></div>
+
+      <div class="grid">
+        <div>
+          <label>Exact Fault Source (Rail / IC / Line)</label>
+          <input type="text" id="faultSource" placeholder="e.g. PM6225 VPH short, RF LNA, UFS LUN" required />
+        </div>
+        <div>
+          <label>Charger Reading (V / A)</label>
+          <input type="text" id="chargerReading" placeholder="e.g. 5.1V / 1.45A (or 0.00A)" />
+        </div>
+        <div>
+          <label>DC PSU Boot Reading (mA / Fluctuation)</label>
+          <input type="text" id="dcReading" placeholder="e.g. 80mA -> 240mA stuck / 0.02A leak" />
+        </div>
+        <div>
+          <label>Working Time (minutes)</label>
+          <input type="number" id="workMinutes" min="0" step="1" value="0" />
+        </div>
+      </div>
+
+      <div style="margin-top:10px;">
+        <label>Action Taken / Tools Used (Reball, Flash, GR, Clocks)</label>
+        <textarea id="actionTaken" placeholder="e.g. Checked 32.768kHz & GR, reballed CPU, flashed via UnlockTool / F64 Box"></textarea>
+      </div>
+
+      <div class="row">
+        <button type="submit" class="btn-primary" id="saveBtn">Save Repair Entry</button>
+        <button type="button" class="btn-ok" id="timerToggle">Start Timer</button>
+        <div class="timer-box" id="timerDisplay">00:00</div>
+        <button type="button" class="btn-ghost" id="clearForm">Clear</button>
+      </div>
+    </form>
+
+    <div class="card">
+      <div class="row" style="margin-top:0;justify-content:space-between;">
+        <input type="search" id="searchInput" placeholder="Search model, fault, DC reading, tool..." style="max-width:360px;" />
+        <div class="row" style="margin-top:0;">
+          <button type="button" class="btn-ghost" id="exportJson">Export JSON</button>
+          <button type="button" class="btn-ghost" id="exportCsv">Export CSV</button>
+          <label class="btn-warn" style="margin:0;cursor:pointer;">
+            Import JSON <input type="file" id="importJson" accept=".json" hidden />
+          </label>
+        </div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:12px;">
+        <table>
+          <thead>
+            <tr>
+              <th>Date In</th>
+              <th>Model</th>
+              <th>Exact Fault</th>
+              <th>Charger / DC</th>
+              <th>Action Taken</th>
+              <th>Time</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const KEY = 'mrs_fault_diary_v1';
+    const FAULTS = ['Dead / No Power', 'VPH / VBAT Short', 'No Baseband / IMEI', 'Charging Loop', 'CPU Reball', 'UFS / LUN Error', 'UnlockTool / F64 Flash', 'Display / Graphics'];
+    let selectedFaults = new Set();
+    let editId = null;
+    let timerInterval = null;
+    let elapsedSec = 0;
+
+    const $ = (id) => document.getElementById(id);
+    const loadData = () => JSON.parse(localStorage.getItem(KEY) || '[]');
+    const saveData = (arr) => localStorage.setItem(KEY, JSON.stringify(arr));
+
+    function setNow() {
+      const d = new Date();
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      $('dateIn').value = d.toISOString().slice(0, 16);
+    }
+
+    function renderChips() {
+      $('faultChips').innerHTML = FAULTS.map(f =>
+        `<button type="button" class="chip ${selectedFaults.has(f) ? 'active' : ''}" data-f="${f}">${f}</button>`
+      ).join('');
+      document.querySelectorAll('.chip').forEach(btn => {
+        btn.onclick = () => {
+          const f = btn.dataset.f;
+          selectedFaults.has(f) ? selectedFaults.delete(f) : selectedFaults.add(f);
+          renderChips();
+        };
+      });
+    }
+
+    function updateTimerText() {
+      const m = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
+      const s = String(elapsedSec % 60).padStart(2, '0');
+      $('timerDisplay').textContent = `${m}:${s}`;
+    }
+
+    $('timerToggle').onclick = () => {
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+        $('timerToggle').textContent = 'Start Timer';
+        const addedMin = Math.max(1, Math.round(elapsedSec / 60));
+        $('workMinutes').value = Number($('workMinutes').value || 0) + addedMin;
+      } else {
+        timerInterval = setInterval(() => { elapsedSec++; updateTimerText(); }, 1000);
+        $('timerToggle').textContent = 'Stop & Add Min';
+      }
+    };
+
+    function escapeHtml(str = '') {
+      return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function renderTable() {
+      const q = $('searchInput').value.trim().toLowerCase();
+      const rows = loadData().filter(item =>
+        !q || JSON.stringify(item).toLowerCase().includes(q)
+      );
+      $('countBadge').textContent = `${loadData().length} Repairs`;
+      $('logBody').innerHTML = rows.map(r => `
+        <tr>
+          <td>${escapeHtml(r.dateIn.replace('T', ' '))}<br><span class="pill">${escapeHtml(r.status)}</span></td>
+          <td><strong>${escapeHtml(r.model)}</strong><br><span style="color:var(--muted)">${escapeHtml(r.refCode || '')}</span></td>
+          <td>${escapeHtml(r.faultSource)}<br><span style="color:var(--accent)">${escapeHtml((r.tags || []).join(', '))}</span></td>
+          <td>Chg: ${escapeHtml(r.chargerReading || '-')}<br>DC: ${escapeHtml(r.dcReading || '-')}</td>
+          <td>${escapeHtml(r.actionTaken || '-')}</td>
+          <td>${Number(r.workMinutes || 0)} min</td>
+          <td>
+            <button type="button" class="btn-ghost" onclick="editEntry('${r.id}')">Edit</button>
+            <button type="button" class="btn-ghost" onclick="deleteEntry('${r.id}')">Del</button>
+          </td>
+        </tr>
+      `).join('') || `<tr><td colspan="7" style="color:var(--muted);text-align:center;">No matching repair logs yet.</td></tr>`;
+    }
+
+    window.editEntry = (id) => {
+      const r = loadData().find(x => x.id === id);
+      if (!r) return;
+      editId = r.id;
+      $('dateIn').value = r.dateIn;
+      $('model').value = r.model;
+      $('refCode').value = r.refCode || '';
+      $('status').value = r.status || 'Repaired';
+      $('faultSource').value = r.faultSource;
+      $('chargerReading').value = r.chargerReading || '';
+      $('dcReading').value = r.dcReading || '';
+      $('workMinutes').value = r.workMinutes || 0;
+      $('actionTaken').value = r.actionTaken || '';
+      selectedFaults = new Set(r.tags || []);
+      renderChips();
+      $('saveBtn').textContent = 'Update Repair Entry';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    };
+
+    window.deleteEntry = (id) => {
+      if (!confirm('Delete this repair record?')) return;
+      saveData(loadData().filter(x => x.id !== id));
+      renderTable();
+    };
+
+    function resetForm() {
+      editId = null;
+      $('repairForm').reset();
+      selectedFaults.clear();
+      elapsedSec = 0;
+      updateTimerText();
+      setNow();
+      renderChips();
+      $('saveBtn').textContent = 'Save Repair Entry';
+    }
+
+    $('clearForm').onclick = resetForm;
+
+    $('repairForm').onsubmit = (e) => {
+      e.preventDefault();
+      const entry = {
+        id: editId || String(Date.now()),
+        dateIn: $('dateIn').value,
+        model: $('model').value.trim(),
+        refCode: $('refCode').value.trim(),
+        status: $('status').value,
+        tags: [...selectedFaults],
+        faultSource: $('faultSource').value.trim(),
+        chargerReading: $('chargerReading').value.trim(),
+        dcReading: $('dcReading').value.trim(),
+        workMinutes: Number($('workMinutes').value || 0),
+        actionTaken: $('actionTaken').value.trim()
+      };
+      const data = loadData();
+      const idx = data.findIndex(x => x.id === entry.id);
+      if (idx >= 0) data[idx] = entry; else data.unshift(entry);
+      saveData(data);
+      resetForm();
+      renderTable();
+    };
+
+    $('searchInput').oninput = renderTable;
+
+    $('exportJson').onclick = () => {
+      const blob = new Blob([JSON.stringify(loadData(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `mobile-repair-log-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+    };
+
+    $('exportCsv').onclick = () => {
+      const data = loadData();
+      const headers = ['dateIn','status','model','refCode','tags','faultSource','chargerReading','dcReading','workMinutes','actionTaken'];
+      const lines = [headers.join(',')].concat(data.map(r =>
+        headers.map(h => `"${String(Array.isArray(r[h]) ? r[h].join('; ') : (r[h] ?? '')).replace(/"/g,'""')}"`).join(',')
+      ));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `mobile-repair-log-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+    };
+
+    $('importJson').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const imported = JSON.parse(await file.text());
+        if (!Array.isArray(imported)) throw new Error('Invalid JSON');
+        const map = new Map(loadData().map(x => [x.id, x]));
+        imported.forEach(x => { if (x && x.id) map.set(x.id, x); });
+        saveData([...map.values()]);
+        renderTable();
+      } catch {
+        alert('JSON backup file valid nahi hai.');
+      }
+      e.target.value = '';
+    };
+
+    setNow();
+    renderChips();
+    renderTable();
+  </script>
+</body>
+</html>
